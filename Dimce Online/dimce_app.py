@@ -362,6 +362,37 @@ table.qt tr.sel td { background: #800000 !important; color: #FFFFFF !important; 
 [data-testid="stFileUploaderFile"], [data-testid="stFileUploaderFile"] * {
     background: var(--panel) !important; background-color: var(--panel) !important;
     color: var(--txt) !important; }
+[data-testid="stElementToolbar"] {
+    top: auto !important;
+    bottom: 0 !important;
+    right: 0 !important;
+    left: auto !important;
+    margin-bottom: 4px !important;
+}
+
+[data-testid="stElementToolbarButton"] {
+    background: var(--panel) !important;
+    background-color: var(--panel) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 4px !important;
+    padding: 2px !important;
+}
+
+/* Couleur du SVG : fill + color, sur tous les niveaux du bouton */
+[data-testid="stElementToolbar"] svg,
+[data-testid="stElementToolbar"] svg path,
+[data-testid="stElementToolbarButton"] svg,
+[data-testid="stElementToolbarButton"] svg path,
+[data-testid="stElementToolbarButtonIcon"],
+[data-testid="stElementToolbarButtonIcon"] path {
+    color: var(--txt) !important;
+    fill: var(--txt) !important;
+}
+
+/* Le path vide (fill="none") doit rester invisible, mais on garde fill="none" */
+[data-testid="stElementToolbarButtonIcon"] path[fill="none"] {
+    fill: none !important;
+}
 """
 
 
@@ -744,7 +775,7 @@ def afficher_dialogue():
 # Barre de menus (Fichier / Aide) et données économiques
 # --------------------------------------------------------------------------- #
 def barre_menu():
-    c1, c2, c3, _ = st.columns([1, 1, 1, 9])
+    c1, c2, c3,c4, _ = st.columns([1, 1, 6, 1, 4])
     with c1.popover("Fichier"):
         st.button("Configuration par défaut", key="m_defaut", on_click=defaut,
                   disabled=en_cours(), width="stretch")
@@ -763,8 +794,10 @@ def barre_menu():
             st.button("Exporter les informations de la CE personnalisée", key="m_ce_vide",
                       on_click=notifier, args=("info", "Rien à exporter pour le moment."),
                       width="stretch")
-    with c3.popover("Affichage"):
-        st.radio("Thème", list(THEMES), key="theme", horizontal=True)
+    with c4:
+        st.markdown('<div class="lab" style="padding-top:8px; text-align:right;">Thème :</div>',unsafe_allow_html=True)
+    with _:
+        st.radio("Thème", list(THEMES), key="theme",label_visibility="collapsed", horizontal=True)
     with c2.popover("Aide"):
         st.button("À propos de DimCE", key="m_apropos", on_click=notifier,
                   args=("apropos", None), width="stretch")
