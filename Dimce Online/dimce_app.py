@@ -50,8 +50,8 @@ CHAMPS_MEMBRE = [("Conso. particulier (kWh/an)", "3500", "part"),
                  ("Capacité batterie (kWh)", "0", "cbat")]
 COLS_OPTI = ("Nbr de Consommateurs", "Autosuffisance Conso.", "Surplus Vendu CE",
              "Gain consommateur", "Gain producteur")
-COLS_CE = ("Nom", "Conso. particulier", "Conso. usine", "Conso. admin.", "Solaire kW",
-           "Éolien kW", "Bio kW", "Batterie kW", "Capa. batt. kWh")
+#COLS_CE = ("Nom", "Conso. particulier", "Conso. usine", "Conso. admin.", "Solaire kW",
+#          "Éolien kW", "Bio kW", "Batterie kW", "Capa. batt. kWh")
 COLS_GAIN = ("Nom", "Autosuffisance", "Autoconsommation", "Achat CE", "Surplus vendu CE",
              "Gain grâce à la CE")
 
@@ -1086,10 +1086,10 @@ def onglet_perso():
 
     with haut_d:
         ce = ss.ce
+        entetes = ["Nom"] + [ch[0] for ch in CHAMPS_MEMBRE]
         with st.container(border=True, key="ce_zone"):
             larg = [0.3, 1.7] + [1] * 8
-            entetes = [""] + list(COLS_CE)
-            for c, nom in zip(st.columns(larg), entetes):
+            for c, nom in zip(st.columns(larg), [""] + entetes):
                 c.markdown(f'<div style="{ENTETE_TH}">{html.escape(nom) or "&nbsp;"}</div>',
                            unsafe_allow_html=True)
             for i in range(len(ce)):
@@ -1099,8 +1099,8 @@ def onglet_perso():
                 for j, nom_col in enumerate(d.COLONNES_CE):
                     cle = f"{'n' if j == 0 else 'f'}_ce_{i}_{j}"
                     val = ce[nom_col].iloc[i]
-                    ss[cle] = str(val) if j == 0 else f"{val:g}"   # toujours synchronisé
-                    cols[j + 1].text_input(COLS_CE[j], key=cle, label_visibility="collapsed",
+                    ss[cle] = str(val) if j == 0 else f"{val:g}"
+                    cols[j + 1].text_input(entetes[j], key=cle, label_visibility="collapsed",
                                            on_change=maj_cellule, args=(i, j))
             if len(ce) == 0:
                 st.markdown('<div style="height: 20px;"></div>', unsafe_allow_html=True)
