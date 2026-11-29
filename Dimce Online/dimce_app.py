@@ -35,7 +35,7 @@ TAILLE_LISTES = 10         # options des listes déroulantes ouvertes
 TAILLE_BOUTONS = 10        # boutons (Fichier, Aide, Ajouter membre, Exporter, etc.)
 TAILLE_GROS_BOUTONS = 13   # « Lancer l'optimisation » et « Configuration par défaut »
 TAILLE_TABLEAUX = 10       # cellules et en-têtes des tableaux
-TAILLE_TITRES_CADRES = 10  # titres des cadres (« Producteur », « Résultats », etc.)
+TAILLE_TITRES_CADRES = 12  # titres des cadres (« Producteur », « Résultats », etc.)
 TAILLE_VALEURS = 10        # valeurs sur fond bordeaux (résultats, informations sur la CE)
 
 _icone_page = next((p for p in (ASSETS / "app_icon.png", Path(d.DOSSIER) / "dimce.ico")
