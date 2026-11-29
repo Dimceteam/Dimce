@@ -35,8 +35,9 @@ TAILLE_LISTES = 10         # options des listes déroulantes ouvertes
 TAILLE_BOUTONS = 10        # boutons (Fichier, Aide, Ajouter membre, Exporter, etc.)
 TAILLE_GROS_BOUTONS = 13   # « Lancer l'optimisation » et « Configuration par défaut »
 TAILLE_TABLEAUX = 10       # cellules et en-têtes des tableaux
-TAILLE_TITRES_CADRES = 12  # titres des cadres (« Producteur », « Résultats », etc.)
+TAILLE_TITRES_CADRES = 10  # titres des cadres (« Producteur », « Résultats », etc.)
 TAILLE_VALEURS = 10        # valeurs sur fond bordeaux (résultats, informations sur la CE)
+TAILLE_ONGLETS = 15        # titres des onglets (Simulation CE, Personnaliser la CE, Tarifs)
 
 _icone_page = next((p for p in (ASSETS / "app_icon.png", Path(d.DOSSIER) / "dimce.ico")
                     if p.exists()), None)
@@ -71,12 +72,12 @@ COLS_GAIN = ("Nom", "Autosuffisance", "Autoconsommation", "Achat CE", "Surplus v
 # --------------------------------------------------------------------------- #
 THEMES = {
     "Clair": dict(bg="#F0F0F0", panel="#FFFFFF", txt="#262626", border="#BBBBBB",
-                  inb="#AAAAAA", btn="#E1E1E1", btnh="#D5D5D5", tab="#DADADA",
+                  inb="#AAAAAA", btn="#E1E1E1", btnh="#D5D5D5", tab="#CFCFCF",
                   tabsel="#FFFFFF", alt="#F0F0F0", head="#E6E6E6", grid="#DDDDDD",
                   disbg="#E4E4E4", distxt="#888888", accent="#800000", pbar="#DDDDDD",
                   scheme="light"),
     "Sombre": dict(bg="#1E1F22", panel="#2B2D31", txt="#E6E6E6", border="#4A4D52",
-                   inb="#5A5D63", btn="#3A3D42", btnh="#4A4E55", tab="#2B2D31",
+                   inb="#5A5D63", btn="#3A3D42", btnh="#4A4E55", tab="#16171A",
                    tabsel="#3A3D42", alt="#26282B", head="#34373C", grid="#44474C",
                    disbg="#2A2B2E", distxt="#777777", accent="#FF7B7B", pbar="#3A3D42",
                    scheme="dark"),
@@ -298,11 +299,18 @@ table.res td.v { text-align: right; width: 110px; }
 
 /* QTabWidget */
 [data-baseweb="tab-list"] { gap: 2px; border-bottom: 1px solid var(--border); background: transparent; }
-button[data-baseweb="tab"] { background: var(--tab) !important; padding: 6px 14px; height: auto; }
+/* Onglet inactif : fond plus sombre que la page, bordure, coins arrondis en haut.
+   Onglet actif : fond clair (thème clair) / gris moyen (thème sombre), liseré de couleur
+   en haut, texte de la couleur d'accent. Survol : fond de bouton. */
+button[data-baseweb="tab"] { background: var(--tab) !important; padding: 8px 18px; height: auto;
+    border: 1px solid var(--border) !important; border-bottom: none !important;
+    border-radius: 6px 6px 0 0 !important; margin-right: 2px; opacity: 1; }
 button[data-baseweb="tab"] p { font-weight: bold; color: var(--txt); }
-button[data-baseweb="tab"][aria-selected="true"] { background: var(--tabsel) !important; }
+button[data-baseweb="tab"]:hover { background: var(--btnh) !important; }
+button[data-baseweb="tab"][aria-selected="true"] { background: var(--tabsel) !important;
+    border-top: 3px solid var(--accent) !important; }
 button[data-baseweb="tab"][aria-selected="true"] p { color: var(--accent); }
-[data-baseweb="tab-highlight"] { background: #800000 !important; }
+[data-baseweb="tab-highlight"] { background: var(--accent) !important; height: 3px !important; }
 [data-baseweb="tab-border"] { background: var(--border) !important; }
 
 /* QTableWidget (tableaux HTML, themables) */
@@ -432,6 +440,8 @@ CSS_TAILLE = """
 .stApp table.qt td, .stApp table.qt th, .stApp .entete-tab { font-size: __TABLEAUX__ !important; }
 .stApp .gb-title, .stApp .titre { font-size: __TITRES__ !important; }
 .stApp .rouge, .stApp .clair { font-size: __VALEURS__ !important; }
+.stApp button[data-baseweb="tab"], .stApp button[data-baseweb="tab"] p,
+.stApp button[data-baseweb="tab"] span__PAS_ICONE__ { font-size: __ONGLETS__ !important; }
 """
 
 
@@ -439,7 +449,7 @@ def css_taille() -> str:
     reglages = {"TEXTE": TAILLE_TEXTE, "CHAMPS": TAILLE_CHAMPS, "LISTES": TAILLE_LISTES,
                 "BOUTONS": TAILLE_BOUTONS, "GROS": TAILLE_GROS_BOUTONS,
                 "TABLEAUX": TAILLE_TABLEAUX, "TITRES": TAILLE_TITRES_CADRES,
-                "VALEURS": TAILLE_VALEURS}
+                "VALEURS": TAILLE_VALEURS, "ONGLETS": TAILLE_ONGLETS}
     css = CSS_TAILLE.replace("__CIBLES__", _CIBLES).replace("__PAS_ICONE__", _PAS_ICONE)
     for cle, valeur in reglages.items():
         css = css.replace(f"__{cle}__", f"{valeur}pt")

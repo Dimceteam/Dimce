@@ -1,9 +1,9 @@
 # Compatible CasaOS : App Store > "Installation personnalisée" > importer ce fichier.
-name: dimce
+name: dimce-new
 services:
   dimce:
     build: .
-    container_name: dimce
+    container_name: dimce-new
     restart: unless-stopped
     ports:
       - "8501:8501"
@@ -14,6 +14,6 @@ services:
     cpus: 2
     x-casaos:
       title:
-        fr_fr: DimCE
+        fr_fr: DimCE-new
       icon: ""
       port_map: "8501"
