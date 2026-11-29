@@ -75,7 +75,7 @@ CSS_FIXE = """
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     background: var(--bg) !important; color: var(--txt); font-size: 10pt;
     color-scheme: var(--scheme); }
-/* Police Tahoma partout SAUF les icônes Material (sinon « expand_more » s'affiche en texte) */
+/* Police Tahoma */
 .stApp, .stApp *:not([data-testid="stIconMaterial"]):not(svg):not(path) {
     font-family: Tahoma, Verdana, 'DejaVu Sans', sans-serif; }
 [data-testid="stIconMaterial"] {
