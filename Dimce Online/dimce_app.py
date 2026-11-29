@@ -50,8 +50,6 @@ CHAMPS_MEMBRE = [("Conso. particulier (kWh/an)", "3500", "part"),
                  ("Capacité batterie (kWh)", "0", "cbat")]
 COLS_OPTI = ("Nbr de Consommateurs", "Autosuffisance Conso.", "Surplus Vendu CE",
              "Gain consommateur", "Gain producteur")
-#COLS_CE = ("Nom", "Conso. particulier", "Conso. usine", "Conso. admin.", "Solaire kW",
-#          "Éolien kW", "Bio kW", "Batterie kW", "Capa. batt. kWh")
 COLS_GAIN = ("Nom", "Autosuffisance", "Autoconsommation", "Achat CE", "Surplus vendu CE",
              "Gain grâce à la CE")
 
