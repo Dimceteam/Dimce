@@ -25,6 +25,19 @@ import dimce as d
 ASSETS = Path(d.DOSSIER) / "assets"
 TYPES = list(d.RENDEMENT)
 
+# --------------------------------------------------------------------------- #
+# RÉGLAGE DES TAILLES DE POLICE (en pt) : modifiez simplement ces valeurs
+# (décimales autorisées, par ex. 10.5), enregistrez, puis rechargez la page.
+# --------------------------------------------------------------------------- #
+TAILLE_TEXTE = 10          # texte général et libellés (« Fournisseur : », « Nom », etc.)
+TAILLE_CHAMPS = 10         # texte dans les champs de saisie et les listes déroulantes fermées
+TAILLE_LISTES = 10         # options des listes déroulantes ouvertes
+TAILLE_BOUTONS = 10        # boutons (Fichier, Aide, Ajouter membre, Exporter, etc.)
+TAILLE_GROS_BOUTONS = 13   # « Lancer l'optimisation » et « Configuration par défaut »
+TAILLE_TABLEAUX = 10       # cellules et en-têtes des tableaux
+TAILLE_TITRES_CADRES = 10  # titres des cadres (« Producteur », « Résultats », etc.)
+TAILLE_VALEURS = 10        # valeurs sur fond bordeaux (résultats, informations sur la CE)
+
 _icone_page = next((p for p in (ASSETS / "app_icon.png", Path(d.DOSSIER) / "dimce.ico")
                     if p.exists()), None)
 st.set_page_config(page_title="DimCE 1.3", page_icon=str(_icone_page) if _icone_page else None,
@@ -394,10 +407,49 @@ table.qt tr.sel td { background: #800000 !important; color: #FFFFFF !important; 
 """
 
 
+# Streamlit fixe lui-même la taille de chaque élément : une valeur posée sur .stApp n'est
+# jamais héritée. On l'impose donc élément par élément (valeurs réglées en haut du fichier).
+# Les règles :where() (texte général) ont une spécificité nulle ; les autres, plus précises,
+# passent devant (tout est en !important pour battre les styles de Streamlit).
+_CIBLES = ".stApp, [data-testid=\"stDialog\"], [data-baseweb=\"popover\"]"
+_PAS_ICONE = ":not([data-testid=\"stIconMaterial\"]):not(svg):not(path)"
+CSS_TAILLE = """
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] { font-size: __TEXTE__ !important; }
+:where(__CIBLES__) :where(
+    p, label, li, a, span:not([data-testid="stIconMaterial"]), .lab, .pbar > span) {
+    font-size: __TEXTE__ !important; }
+:is(__CIBLES__) :is(input, textarea),
+:is(.stApp, [data-testid="stDialog"]) [data-baseweb="select"] *__PAS_ICONE__ {
+    font-size: __CHAMPS__ !important; }
+[role="option"], [role="option"] *, [data-baseweb="popover"] li, [data-baseweb="popover"] li * {
+    font-size: __LISTES__ !important; }
+:is(__CIBLES__) button, :is(__CIBLES__) button p,
+:is(__CIBLES__) button span__PAS_ICONE__ {
+    font-size: __BOUTONS__ !important; }
+.stApp .st-key-btn_lancer button, .stApp .st-key-btn_defaut button,
+.stApp .st-key-btn_lancer button p, .stApp .st-key-btn_defaut button p {
+    font-size: __GROS__ !important; }
+.stApp table.qt td, .stApp table.qt th, .stApp .entete-tab { font-size: __TABLEAUX__ !important; }
+.stApp .gb-title, .stApp .titre { font-size: __TITRES__ !important; }
+.stApp .rouge, .stApp .clair { font-size: __VALEURS__ !important; }
+"""
+
+
+def css_taille() -> str:
+    reglages = {"TEXTE": TAILLE_TEXTE, "CHAMPS": TAILLE_CHAMPS, "LISTES": TAILLE_LISTES,
+                "BOUTONS": TAILLE_BOUTONS, "GROS": TAILLE_GROS_BOUTONS,
+                "TABLEAUX": TAILLE_TABLEAUX, "TITRES": TAILLE_TITRES_CADRES,
+                "VALEURS": TAILLE_VALEURS}
+    css = CSS_TAILLE.replace("__CIBLES__", _CIBLES).replace("__PAS_ICONE__", _PAS_ICONE)
+    for cle, valeur in reglages.items():
+        css = css.replace(f"__{cle}__", f"{valeur}pt")
+    return css
+
+
 def css_theme(nom: str) -> str:
     t = THEMES.get(nom, THEMES["Clair"])
     variables = "".join(f"--{k}:{v};" for k, v in t.items())
-    return f"<style>:root{{{variables}}}\n{CSS_FIXE}</style>"
+    return f"<style>:root{{{variables}}}\n{CSS_FIXE}\n{css_taille()}</style>"
 
 
 ICONES_BOUTONS = {"b_add": "user", "b_del": "delete", "b_clr": "cancel",
@@ -1088,7 +1140,8 @@ def onglet_perso():
         with st.container(border=True, key="ce_zone"):
             larg = [0.3, 1.7] + [1] * 8
             for c, nom in zip(st.columns(larg), [""] + entetes):
-                c.markdown(f'<div style="{ENTETE_TH}">{html.escape(nom) or "&nbsp;"}</div>',
+                c.markdown(f'<div class="entete-tab" style="{ENTETE_TH}">'
+                           f'{html.escape(nom) or "&nbsp;"}</div>',
                            unsafe_allow_html=True)
             for i in range(len(ce)):
                 cols = st.columns(larg)
@@ -1181,8 +1234,10 @@ def onglet_tarifs():
               "padding:3px 8px;text-align:center;")            
     with st.container(border=True, key="tarifs_zone"):
         a, b = st.columns([4, 1.2])
-        a.markdown(f'<div style="{entete}">Poste</div>', unsafe_allow_html=True)
-        b.markdown(f'<div style="{entete}">Valeur</div>', unsafe_allow_html=True)
+        a.markdown(f'<div class="entete-tab" style="{entete}">Poste</div>',
+                   unsafe_allow_html=True)
+        b.markdown(f'<div class="entete-tab" style="{entete}">Valeur</div>',
+                   unsafe_allow_html=True)
         a.markdown('<div style="height: 20px;"></div>', unsafe_allow_html=True)
         b.markdown('<div style="height: 20px;"></div>', unsafe_allow_html=True)
         for i, (nom, x) in enumerate(zip(postes, v)):
