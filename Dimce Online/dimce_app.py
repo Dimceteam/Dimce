@@ -21,6 +21,8 @@ import streamlit as st
 from matplotlib.figure import Figure
 
 import dimce as d
+from i18n import DEFAUT, LANGUES
+from i18n import t as tr
 
 ASSETS = Path(d.DOSSIER) / "assets"
 TYPES = list(d.RENDEMENT)
@@ -35,9 +37,8 @@ TAILLE_LISTES = 10         # options des listes déroulantes ouvertes
 TAILLE_BOUTONS = 10        # boutons (Fichier, Aide, Ajouter membre, Exporter, etc.)
 TAILLE_GROS_BOUTONS = 13   # « Lancer l'optimisation » et « Configuration par défaut »
 TAILLE_TABLEAUX = 10       # cellules et en-têtes des tableaux
-TAILLE_TITRES_CADRES = 10  # titres des cadres (« Producteur », « Résultats », etc.)
+TAILLE_TITRES_CADRES = 12  # titres des cadres (« Producteur », « Résultats », etc.)
 TAILLE_VALEURS = 10        # valeurs sur fond bordeaux (résultats, informations sur la CE)
-TAILLE_ONGLETS = 15        # titres des onglets (Simulation CE, Personnaliser la CE, Tarifs)
 
 _icone_page = next((p for p in (ASSETS / "app_icon.png", Path(d.DOSSIER) / "dimce.ico")
                     if p.exists()), None)
@@ -55,17 +56,29 @@ DEFAUTS = {
     "partage": False, "mode": "rapide", "type_prod": "Solaire", "f_puiss": "4",
     "f_nbprod": "1", "f_conso_prod": "3500", "f_conso": "3500", "f_nbmax": "10",
 }
-CHAMPS_MEMBRE = [("Conso. particulier (kWh/an)", "3500", "part"),
-                 ("Conso. industrie (kWh/an)", "0", "usine"),
-                 ("Conso. administration (kWh/an)", "0", "admin"),
-                 ("Solaire (kW)", "0", "sol"), ("Éolien (kW)", "0", "eol"),
-                 ("Bio/Cogén. (kW)", "0", "bio"),
-                 ("Puissance batterie (kW)", "0", "pbat"),
-                 ("Capacité batterie (kWh)", "0", "cbat")]
-COLS_OPTI = ("Nbr de Consommateurs", "Autosuffisance Conso.", "Surplus Vendu CE",
-             "Gain consommateur", "Gain producteur")
-COLS_GAIN = ("Nom", "Autosuffisance", "Autoconsommation", "Achat CE", "Surplus vendu CE",
-             "Gain grâce à la CE")
+# (clé de traduction du libellé, valeur par défaut, identifiant interne)
+CHAMPS_MEMBRE = [("form.conso_part", "3500", "part"),
+                 ("form.conso_usine", "0", "usine"),
+                 ("form.conso_admin", "0", "admin"),
+                 ("perso.sol", "0", "sol"), ("perso.eol", "0", "eol"),
+                 ("perso.bio", "0", "bio"),
+                 ("form.pbat", "0", "pbat"),
+                 ("form.cbat", "0", "cbat")]
+WIDGETS_LANGUE = ("theme", "mode", "type_prod", "cb_graph", "partage")
+THEME_CLES = {"Clair": "menu.theme_clair", "Sombre": "menu.theme_sombre"}
+
+
+def cols_opti(rapide):
+    """En-têtes du tableau d'optimisation (traduits)."""
+    return [tr("col.nb_conso"), tr("col.autosuff_conso"), tr("col.surplus_vendu_ce"),
+            tr("col.gain_conso"),
+            tr("col.gain_prod") if rapide else tr("col.gain_prod_principal")]
+
+
+def cols_gain():
+    """En-têtes du tableau d'analyse de la CE personnalisée (traduits)."""
+    return [tr("perso.nom"), tr("col.autosuffisance"), tr("col.autoconsommation"),
+            tr("col.achat_ce"), tr("col.surplus_ce"), tr("col.gain_ce")]
 
 # --------------------------------------------------------------------------- #
 # Thèmes (clair par défaut, sombre au choix) et feuille de style
@@ -297,22 +310,6 @@ table.res td.v { text-align: right; width: 110px; }
 .stApp .pbar > span { position: absolute; left: 0; right: 0; top: 0; line-height: 20px;
                       text-align: center; }
 
-/* QTabWidget */
-[data-baseweb="tab-list"] { gap: 2px; border-bottom: 1px solid var(--border); background: transparent; }
-/* Onglet inactif : fond plus sombre que la page, bordure, coins arrondis en haut.
-   Onglet actif : fond clair (thème clair) / gris moyen (thème sombre), liseré de couleur
-   en haut, texte de la couleur d'accent. Survol : fond de bouton. */
-button[data-baseweb="tab"] { background: var(--tab) !important; padding: 8px 18px; height: auto;
-    border: 1px solid var(--border) !important; border-bottom: none !important;
-    border-radius: 6px 6px 0 0 !important; margin-right: 2px; opacity: 1; }
-button[data-baseweb="tab"] p { font-weight: bold; color: var(--txt); }
-button[data-baseweb="tab"]:hover { background: var(--btnh) !important; }
-button[data-baseweb="tab"][aria-selected="true"] { background: var(--tabsel) !important;
-    border-top: 3px solid var(--accent) !important; }
-button[data-baseweb="tab"][aria-selected="true"] p { color: var(--accent); }
-[data-baseweb="tab-highlight"] { background: var(--accent) !important; height: 3px !important; }
-[data-baseweb="tab-border"] { background: var(--border) !important; }
-
 /* QTableWidget (tableaux HTML, themables) */
 .qt-wrap { border: 1px solid var(--border); background: var(--panel); overflow: auto; }
 table.qt { width: 100%; border-collapse: collapse; }
@@ -440,8 +437,6 @@ CSS_TAILLE = """
 .stApp table.qt td, .stApp table.qt th, .stApp .entete-tab { font-size: __TABLEAUX__ !important; }
 .stApp .gb-title, .stApp .titre { font-size: __TITRES__ !important; }
 .stApp .rouge, .stApp .clair { font-size: __VALEURS__ !important; }
-.stApp button[data-baseweb="tab"], .stApp button[data-baseweb="tab"] p,
-.stApp button[data-baseweb="tab"] span__PAS_ICONE__ { font-size: __ONGLETS__ !important; }
 """
 
 
@@ -449,7 +444,7 @@ def css_taille() -> str:
     reglages = {"TEXTE": TAILLE_TEXTE, "CHAMPS": TAILLE_CHAMPS, "LISTES": TAILLE_LISTES,
                 "BOUTONS": TAILLE_BOUTONS, "GROS": TAILLE_GROS_BOUTONS,
                 "TABLEAUX": TAILLE_TABLEAUX, "TITRES": TAILLE_TITRES_CADRES,
-                "VALEURS": TAILLE_VALEURS, "ONGLETS": TAILLE_ONGLETS}
+                "VALEURS": TAILLE_VALEURS}
     css = CSS_TAILLE.replace("__CIBLES__", _CIBLES).replace("__PAS_ICONE__", _PAS_ICONE)
     for cle, valeur in reglages.items():
         css = css.replace(f"__{cle}__", f"{valeur}pt")
@@ -491,9 +486,9 @@ def lire(txt, minimum=None, entier=False):
     try:
         v = float(str(txt).replace(",", "."))
     except ValueError:
-        raise ValueError(f"Valeur numérique invalide : « {txt} »")
+        raise ValueError(tr("err.valeur_invalide", txt=txt))
     if minimum is not None and v < minimum:
-        raise ValueError(f"La valeur doit être ≥ {minimum} (reçu : {v:g}).")
+        raise ValueError(tr("err.valeur_min", minimum=minimum, v=v))
     return int(round(v)) if entier else v
 
 
@@ -507,12 +502,11 @@ def prix():
         pv = float(str(ss.f_prix_vente).replace(",", "."))
         pa = float(str(ss.f_prix_achat).replace(",", "."))
     except ValueError:
-        raise ValueError("Les prix doivent être des nombres.")
+        raise ValueError(tr("err.prix_nombres"))
     if pv < 0 or pa < 0:
-        raise ValueError("Les prix ne peuvent pas être négatifs.")
+        raise ValueError(tr("err.prix_negatifs"))
     if pa > pv:
-        raise ValueError("Le prix d'achat de la CE au producteur doit être plus petit "
-                         "que le prix de vente au consommateur.")
+        raise ValueError(tr("err.prix_achat_vente"))
     return pv, pa
 
 
@@ -577,6 +571,7 @@ def init_etat():
         ss.setdefault(f"f_m_{k}", dv)
     ss.setdefault("n_nom", "")
     ss.setdefault("theme", "Clair")
+    ss.setdefault("langue", DEFAUT)
     if "tarif_table" not in ss:
         t_ = d.charger_tarifs()
         ss.tarif_table = t_.table.copy()
@@ -588,7 +583,7 @@ def init_etat():
     ss.setdefault("job", None)
     ss.setdefault("progress", 0.0)
     ss.setdefault("statut", "")
-    ss.setdefault("cb_graph", d.GRAPHIQUES[1])
+    ss.setdefault("cb_graph", 1)
 
 
 def en_cours() -> bool:
@@ -602,7 +597,7 @@ def defaut():
     for k, v in DEFAUTS.items():
         ss[k] = v
     ss.res = None
-    ss.cb_graph = d.GRAPHIQUES[1]
+    ss.cb_graph = 1
     ss.progress = 0.0
     ss.statut = ""
 
@@ -634,7 +629,7 @@ def preparer_lancement():
         conso = lire(ss.f_conso, 1)
         nbmax = lire(ss.f_nbmax, 1, entier=True)
         if nbmax > NB_CONSO_MAX:
-            raise ValueError(f"Le nombre maximum de consommateurs est limité à {NB_CONSO_MAX}.")
+            raise ValueError(tr("sim.nb_max_limite", n=NB_CONSO_MAX))
         if ss.mode == "rapide":
             puiss = lire(ss.f_puiss, 0.1)
             typ = ss.type_prod
@@ -643,9 +638,12 @@ def preparer_lancement():
             prod_annuel = puiss / nbprod * d.RENDEMENT[typ]
         else:
             ce = ss.ce
-            d.verifier_producteur(ce)
+            if len(ce) == 0 or (ce["PuissanceinstalleeBio"].max()
+                                + ce["PuissanceinstalleeSol"].max()
+                                + ce["PuissanceinstalleeEol"].max()) == 0:
+                raise ValueError(tr("sim.ce_sans_producteur"))
             if len(ce) > 200:
-                raise ValueError("La CE personnalisée est limitée à 200 membres sur ce serveur.")
+                raise ValueError(tr("sim.ce_trop_grande"))
             membres, nbprod, prod_annuel = d.Membres.depuis_table(ce.copy()), 1, None
     except ValueError as e:
         notifier("erreur", str(e))
@@ -653,7 +651,7 @@ def preparer_lancement():
     kwargs = dict(conso_consommateur=conso, nb_conso_max=nbmax, prix_vente=pv, prix_achat=pa,
                   partage_batiment=bool(ss.partage), nb_prod=nbprod, prod_annuel=prod_annuel)
     ss["_pending"] = (membres, tarif_vecteur(), kwargs)
-    notifier("confirm", ("Voulez-vous lancer l'optimisation ?", "lancer"))
+    notifier("confirm", (tr("sim.confirm_lancer"), "lancer"))
 
 
 def demarrer():
@@ -664,12 +662,12 @@ def demarrer():
         return
     verrou = _verrou_simulations()
     if not verrou.acquire(blocking=False):
-        notifier("info", "Le serveur est occupé par d'autres simulations. Réessayez dans un instant.")
+        notifier("info", tr("sim.serveur_occupe"))
         return
     job = Job()
     ss.job = job
     ss.progress = 0.0
-    ss.statut = "Simulation en cours…"
+    ss.statut = "en_cours"
     membres, tarif, kwargs = pend
     threading.Thread(target=_worker, args=(job, membres, tarif, kwargs, verrou),
                      daemon=True).start()
@@ -688,17 +686,17 @@ def collecter_job():
         return
     ss.job = None
     if job.cancelled:
-        ss.statut = "Simulation arrêtée par l'utilisateur."
+        ss.statut = "arretee"
         ss.progress = 0.0
     elif job.err:
-        ss.statut = "Erreur pendant la simulation."
+        ss.statut = "erreur"
         ss.progress = 0.0
         notifier("erreur", job.err)
     else:
         ss.res = job.res
         ss.progress = 1.0
-        ss.statut = "Simulation terminée."
-        ss.cb_graph = d.GRAPHIQUES[1]
+        ss.statut = "terminee"
+        ss.cb_graph = 1
 
 
 def barre_html(frac: float) -> str:
@@ -712,10 +710,13 @@ def _action_impl():
         st.rerun()                      # exécution complète : collecter_job() prend le relais
     actif = job is not None
     arret = actif and job.stop.is_set()
-    st.button("Arrêter la simulation", key="btn_stop", on_click=arreter,
+    st.button(tr("sim.arreter"), key="btn_stop", on_click=arreter,
               disabled=(not actif) or arret, width="stretch")        
     st.markdown(barre_html(job.progress if actif else ss.progress), unsafe_allow_html=True)
-    statut = "Arrêt en cours (fin de l'étape courante)…" if arret else ss.statut
+    if arret:
+        statut = tr("sim.statut_arret")
+    else:
+        statut = tr(f"sim.statut_{ss.statut}") if ss.statut else ""
     st.markdown('<div style="height: 10px;"></div>', unsafe_allow_html=True) 
     st.markdown(f'<div style="min-height:1.4em">{html.escape(statut)}</div>',
                 unsafe_allow_html=True)
@@ -729,36 +730,32 @@ def zone_action():
 # --------------------------------------------------------------------------- #
 # Boîtes de dialogue (QMessageBox / QFileDialog / QInputDialog)
 # --------------------------------------------------------------------------- #
-@st.dialog("Erreur")
 def dialogue_erreur(msg):
     st.write(msg)
     if st.button("OK", key="dlg_ok_err"):
         st.rerun()
 
 
-@st.dialog("Information")
 def dialogue_info(msg):
     st.write(msg)
     if st.button("OK", key="dlg_ok_info"):
         st.rerun()
 
 
-@st.dialog("Confirmation")
 def dialogue_confirm(texte, action):
     st.write(texte)
     c1, c2 = st.columns(2)
-    if c1.button("Oui", key="dlg_oui", width="stretch"):
+    if c1.button(tr("dlg.oui"), key="dlg_oui", width="stretch"):
         ACTIONS[action]()
         st.rerun()
-    if c2.button("Non", key="dlg_non", width="stretch"):
+    if c2.button(tr("dlg.non"), key="dlg_non", width="stretch"):
         st.rerun()
 
 
-@st.dialog("Importer une CE")
 def dialogue_import():
-    f = st.file_uploader("Fichiers CE (*.xlsx *.xls *.csv)", type=["xlsx", "xls", "csv"],
+    f = st.file_uploader(tr("dlg.fichiers_ce"), type=["xlsx", "xls", "csv"],
                          key="up_ce")
-    if f is not None and st.button("Charger", key="dlg_charger"):
+    if f is not None and st.button(tr("dlg.charger"), key="dlg_charger"):
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 p = Path(tmp) / Path(f.name).name
@@ -772,11 +769,10 @@ def dialogue_import():
         st.rerun()
 
 
-@st.dialog("Exporter")
 def dialogue_export(nom):
     df = ss.ce if nom == "ce" else (ss.res.table if ss.res is not None else None)
     if df is None or len(df) == 0:
-        st.write("Rien à exporter pour le moment.")
+        st.write(tr("menu.rien_exporter"))
         return
     boutons_export(df, "CE_personnalisee" if nom == "ce" else "optimisation_CE", f"exp_{nom}")
 
@@ -795,7 +791,7 @@ def dialogue_modifier(i):
                 if x < 0:
                     raise ValueError
             except ValueError:
-                notifier("erreur", "Valeur numérique positive attendue.")
+                notifier("erreur", tr("perso.valeur_positive"))
                 st.rerun()
                 return
             ss.ce.at[i, colonne] = x
@@ -803,11 +799,9 @@ def dialogue_modifier(i):
         st.rerun()
 
 
-@st.dialog("À propos de DimCE")
 def dialogue_apropos():
-    st.write("DimCE est un logiciel de dimensionnement qui permet de connaître le nombre "
-             "optimal et maximal de membres consommateurs d'une communauté d'énergie.")
-    st.write("Contact : dimce@ikmail.com")
+    st.write(tr("dlg.apropos_texte"))
+    st.write(tr("sidebar.contact"))
 
 
 def afficher_dialogue():
@@ -815,73 +809,89 @@ def afficher_dialogue():
     if not dlg:
         return
     kind, data = dlg
+
+    def ouvrir(cle_titre, fonction, *args):
+        # le titre est traduit à chaque ouverture (st.dialog le fixe à la décoration)
+        st.dialog(tr(cle_titre))(fonction)(*args)
+
     if kind == "erreur":
-        dialogue_erreur(data)
+        ouvrir("dlg.erreur", dialogue_erreur, data)
     elif kind == "info":
-        dialogue_info(data)
+        ouvrir("dlg.info", dialogue_info, data)
     elif kind == "confirm":
-        dialogue_confirm(*data)
+        ouvrir("dlg.confirmation", dialogue_confirm, *data)
     elif kind == "import":
-        dialogue_import()
+        ouvrir("dlg.importer", dialogue_import)
     elif kind == "export":
-        dialogue_export(data)
+        ouvrir("dlg.exporter", dialogue_export, data)
     elif kind == "modifier":
         dialogue_modifier(data)
     elif kind == "apropos":
-        dialogue_apropos()
+        ouvrir("menu.apropos", dialogue_apropos)
 
 
 # --------------------------------------------------------------------------- #
 # Barre de menus (Fichier / Aide) et données économiques
 # --------------------------------------------------------------------------- #
 def barre_menu():
-    c1, c2, c3,c4, _ = st.columns([1, 1, 6, 1, 4])
-    with c1.popover("Fichier"):
-        st.button("Configuration par défaut", key="m_defaut", on_click=defaut,
+    c1, c2, _, c_ll, c_l, c_tl, c_t = st.columns([1, 1, 4, 1.1, 2.4, 0.9, 2.6])
+    with c1.popover(tr("menu.fichier")):
+        st.button(tr("sidebar.config_defaut"), key="m_defaut", on_click=defaut,
                   disabled=en_cours(), width="stretch")
         if ss.res is not None:
-            st.markdown("**Exporter les données d'optimisation**")
+            st.markdown(f"**{tr('menu.exporter_opti')}**")
             boutons_export(ss.res.table, "optimisation_CE", "m_opti")
         else:
-            st.button("Exporter les données d'optimisation", key="m_opti_vide",
-                      on_click=notifier, args=("info", "Rien à exporter pour le moment."),
+            st.button(tr("menu.exporter_opti"), key="m_opti_vide",
+                      on_click=notifier, args=("info", tr("menu.rien_exporter")),
                       width="stretch")
         an = ss.get("_an")
         if an is not None:
-            st.markdown("**Exporter les informations de la CE personnalisée**")
+            st.markdown(f"**{tr('menu.exporter_ce')}**")
             boutons_export(an.tableau, "gains_CE", "m_ce")
         else:
-            st.button("Exporter les informations de la CE personnalisée", key="m_ce_vide",
-                      on_click=notifier, args=("info", "Rien à exporter pour le moment."),
+            st.button(tr("menu.exporter_ce"), key="m_ce_vide",
+                      on_click=notifier, args=("info", tr("menu.rien_exporter")),
                       width="stretch")
-    with c4:
-        st.markdown('<div class="lab" style="padding-top:8px; text-align:right;">Thème :</div>',unsafe_allow_html=True)
-    with _:
-        st.radio("Thème", list(THEMES), key="theme",label_visibility="collapsed", horizontal=True)
-    with c2.popover("Aide"):
-        st.button("À propos de DimCE", key="m_apropos", on_click=notifier,
+    with c_ll:
+        st.markdown('<div class="lab" style="padding-top:8px; text-align:right;">'
+                    f'{html.escape(tr("menu.langue"))}</div>', unsafe_allow_html=True)
+    with c_l:
+        st.selectbox("Langue", list(LANGUES), key="langue", format_func=LANGUES.get,
+                     label_visibility="collapsed")
+    with c_tl:
+        st.markdown('<div class="lab" style="padding-top:8px; text-align:right;">'
+                    f'{html.escape(tr("menu.theme"))}</div>', unsafe_allow_html=True)
+    with c_t:
+        st.radio("Thème", list(THEMES), key="theme", label_visibility="collapsed",
+                 horizontal=True, format_func=lambda n: tr(THEME_CLES[n]))
+    with c2.popover(tr("menu.aide")):
+        st.button(tr("menu.apropos"), key="m_apropos", on_click=notifier,
                   args=("apropos", None), width="stretch")
 
 
 def zone_haut():
     run = en_cours()
     with st.container(border=True, key="gb_eco"):
-        st.markdown('<div class="gb-title">Données économiques</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="gb-title">{html.escape(tr("sidebar.donnees_eco"))}</div>',
+                    unsafe_allow_html=True)
         c = st.columns([0.85, 1.7, 1.25, 2.3, 0.75, 2.2, 0.75, 2.6])
-        c[0].markdown('<div class="lab">Fournisseur :</div>', unsafe_allow_html=True)
+        c[0].markdown(f'<div class="lab">{html.escape(tr("eco.fournisseur"))}</div>',
+                      unsafe_allow_html=True)
         c[1].selectbox("Fournisseur", d.FOURNISSEURS, key="fournisseur",
                        label_visibility="collapsed", disabled=run)
-        c[2].markdown(f'<div class="lab">(tarifs {html.escape(str(ss.tarif_date))})</div>',
+        c[2].markdown('<div class="lab">'
+                      f'{html.escape(tr("eco.tarifs", date=str(ss.tarif_date)))}</div>',
                       unsafe_allow_html=True)
-        c[3].markdown('<div class="lab">Prix vente CE → conso (€/kWh) :</div>',
+        c[3].markdown(f'<div class="lab">{html.escape(tr("eco.prix_vente"))}</div>',
                       unsafe_allow_html=True)
         c[4].text_input("Prix vente", key="f_prix_vente", label_visibility="collapsed",
                         disabled=run)
-        c[5].markdown('<div class="lab">Prix achat CE ← prod (€/kWh) :</div>',
+        c[5].markdown(f'<div class="lab">{html.escape(tr("eco.prix_achat"))}</div>',
                       unsafe_allow_html=True)
         c[6].text_input("Prix achat", key="f_prix_achat", label_visibility="collapsed",
                         disabled=run)
-        c[7].checkbox("Partage dans un même bâtiment", key="partage", disabled=run)
+        c[7].checkbox(tr("eco.partage"), key="partage", disabled=run)
 
 
 # --------------------------------------------------------------------------- #
@@ -891,7 +901,7 @@ def champ(label, cle, disabled=False):
     """Étiquette + champ numérique (QFormLayout + Champ)."""
     a, b = st.columns([3, 1.15])
     a.markdown(f'<div class="lab">{html.escape(label)}</div>', unsafe_allow_html=True)
-    b.text_input(label, key=cle, label_visibility="collapsed", disabled=disabled)
+    b.text_input(cle, key=cle, label_visibility="collapsed", disabled=disabled)
 
 
 def boite_titre(titre):
@@ -916,15 +926,15 @@ def figure_opti(res, num):
 
 
 def html_resultats(res):
-    lignes = [("Au maximum d'énergie vendue", None),
-              ("Nombre de consommateurs", "nb_max"),
-              ("Énergie produite vendue à la CE", "part_max"),
-              ("Gain par consommateur (€/an)", "gc_max"),
-              ("Gain par producteur (€/an)", "gp_max"),
-              ("À l'optimum", None),
-              ("Nombre de consommateurs", "nb_opti"),
-              ("Gain par consommateur (€/an)", "gc_opti"),
-              ("Gain par producteur (€/an)", "gp_opti")]
+    lignes = [(tr("res.au_max"), None),
+              (tr("res.nb_conso"), "nb_max"),
+              (tr("res.energie_vendue"), "part_max"),
+              (tr("res.gain_conso"), "gc_max"),
+              (tr("res.gain_prod"), "gp_max"),
+              (tr("res.optimum"), None),
+              (tr("res.nb_conso"), "nb_opti"),
+              (tr("res.gain_conso"), "gc_opti"),
+              (tr("res.gain_prod"), "gp_opti")]
     v = {k: "?" for _, k in lignes if k}
     if res is not None:
         s, o = res.ligne_surplus_max, res.ligne_opti
@@ -939,7 +949,8 @@ def html_resultats(res):
         else:
             rows.append(f'<tr><td>{html.escape(txt)}</td>'
                         f'<td class="v"><span class="rouge">{v[cle]}</span></td></tr>')
-    return ('<div class="gb-html"><div class="gb-title">Résultats</div>'
+    return ('<div class="gb-html"><div class="gb-title">'
+            f'{html.escape(tr("res.titre"))}</div>'
             f'<table class="res">{"".join(rows)}</table></div>')
 
 
@@ -950,54 +961,55 @@ def onglet_simulation():
 
     with gauche:
         with st.container(border=True, key="gb_type"):
-            boite_titre("Type de simulation")
+            boite_titre(tr("sim.type"))
             st.radio("Type de simulation", ["rapide", "perso"], key="mode",
-                     format_func=lambda x: "Simulation rapide" if x == "rapide"
-                     else "Simulation sur CE personnalisée",
+                     format_func=lambda x: tr("sim.rapide") if x == "rapide"
+                     else tr("sim.perso"),
                      label_visibility="collapsed", disabled=run)
 
         with st.container(border=True, key="gb_prod"):
-            boite_titre("Producteur")
+            boite_titre(tr("sim.producteur"))
             a, b = st.columns([3, 1.15])
-            a.markdown('<div class="lab">Type de production</div>', unsafe_allow_html=True)
+            a.markdown(f'<div class="lab">{html.escape(tr("sim.type_prod"))}</div>',
+                       unsafe_allow_html=True)
             b.selectbox("Type de production", TYPES, key="type_prod",
+                        format_func=lambda x: tr(f"prod.{x}"),
                         label_visibility="collapsed", disabled=run or not rapide)
-            champ("Puissance totale installée (kW)", "f_puiss", run or not rapide)
-            champ("Nombre de producteurs", "f_nbprod", run or not rapide)
-            champ("Conso. annuelle d'un producteur (kWh)", "f_conso_prod", run or not rapide)
+            champ(tr("sim.puissance"), "f_puiss", run or not rapide)
+            champ(tr("sim.nb_prod"), "f_nbprod", run or not rapide)
+            champ(tr("sim.conso_prod"), "f_conso_prod", run or not rapide)
             try:
                 p = lire(ss.f_puiss, 0.1)
                 lire(ss.f_nbprod, 1, entier=True)
                 txt = f"{fmt(p * d.RENDEMENT[ss.type_prod], 0)} kWh"
             except ValueError:
                 txt = "-"
-            st.markdown(f"Production annuelle : {txt}")
+            st.markdown(tr("sim.prod_annuelle_txt", txt=txt))
 
         with st.container(border=True, key="gb_cons"):
-            boite_titre("Consommateurs")
-            champ("Conso. annuelle d'un consommateur (kWh)", "f_conso", run)
-            champ("Nombre maximum de consommateurs", "f_nbmax", run)
+            boite_titre(tr("sim.consommateurs"))
+            champ(tr("sim.conso_cons"), "f_conso", run)
+            champ(tr("sim.nb_max"), "f_nbmax", run)
 
-        if st.button("Lancer l'optimisation", key="btn_lancer", disabled=run, width="stretch"):
+        if st.button(tr("sim.lancer"), key="btn_lancer", disabled=run, width="stretch"):
             preparer_lancement()
         zone_action()
         st.markdown('<div style="height: 20px;"></div>', unsafe_allow_html=True)
-        st.button("Configuration par défaut", key="btn_defaut", on_click=defaut,
+        st.button(tr("sidebar.config_defaut"), key="btn_defaut", on_click=defaut,
                   disabled=run, width="stretch")
         st.markdown(html_resultats(ss.res), unsafe_allow_html=True)
 
     with droite:
-        choix = st.selectbox("Graphique", [d.GRAPHIQUES[i] for i in (1, 2, 3, 4)],
-                             key="cb_graph", label_visibility="collapsed",
+        choix = st.selectbox("Graphique", [1, 2, 3, 4], key="cb_graph",
+                             format_func=lambda i: tr(f"graph.{i}"),
+                             label_visibility="collapsed",
                              disabled=ss.res is None)
         if ss.res is None:
             st.pyplot(figure_vide())
-            cols = list(COLS_OPTI[:4]) + ["Gain producteur" if rapide else "Gain prod. principal"]
-            st.markdown(table_html(cols, []), unsafe_allow_html=True)
+            st.markdown(table_html(cols_opti(rapide), []), unsafe_allow_html=True)
         else:
-            num = {v: k for k, v in d.GRAPHIQUES.items()}[choix]
-            st.pyplot(figure_opti(ss.res, num))
-            cols = list(COLS_OPTI[:4]) + ["Gain producteur" if rapide else "Gain prod. principal"]
+            st.pyplot(figure_opti(ss.res, choix))
+            cols = cols_opti(rapide)
             lignes = [(int(r[0]), f"{r[1]:.2%}", f"{r[2]:.2%}", f"{r[3]:.2f} €/an",
                        f"{r[4]:.2f} €/an") for r in ss.res.table.itertuples(index=False)]
             st.markdown(table_html(cols, lignes), unsafe_allow_html=True)
@@ -1010,7 +1022,7 @@ def ajouter():
     try:
         nom = str(ss.n_nom).strip()
         if not nom:
-            raise ValueError("Veuillez donner un nom au membre.")
+            raise ValueError(tr("perso.nom_requis"))
         v = {k: lire(ss[f"f_m_{k}"], 0) for _, _, k in CHAMPS_MEMBRE}
     except ValueError as e:
         notifier("erreur", str(e))
@@ -1031,11 +1043,11 @@ def _lignes_selectionnees():
 def demander_suppr_membre():
     idx = _lignes_selectionnees()
     if not idx:
-        notifier("info", "Sélectionnez d'abord un membre (case à cocher à gauche de sa ligne).")
+        notifier("info", tr("perso.selectionner_d_abord"))
         return
     ss["_a_supprimer"] = idx
-    texte = ("Voulez-vous supprimer le membre sélectionné ?" if len(idx) == 1
-             else f"Voulez-vous supprimer les {len(idx)} membres sélectionnés ?")
+    texte = (tr("perso.confirm_suppr_un") if len(idx) == 1
+             else tr("perso.confirm_suppr_n", n=len(idx)))
     notifier("confirm", (texte, "suppr_membre"))
 
 
@@ -1126,7 +1138,7 @@ def maj_cellule(i, j):
             raise ValueError
     except ValueError:
         # la cellule reprend sa valeur au prochain affichage
-        notifier("erreur", "Valeur numérique positive attendue.")
+        notifier("erreur", tr("perso.valeur_positive"))
         return
     ss.ce.at[i, nom_col] = x
 
@@ -1136,17 +1148,18 @@ def onglet_perso():
 
     with haut_g:
         with st.container(border=True, key="gb_membre"):
-            boite_titre("Ajouter un membre")
+            boite_titre(tr("perso.ajouter_titre"))
             a, b = st.columns([3, 1.5])
-            a.markdown('<div class="lab">Nom</div>', unsafe_allow_html=True)
+            a.markdown(f'<div class="lab">{html.escape(tr("perso.nom"))}</div>',
+                       unsafe_allow_html=True)
             b.text_input("Nom", key="n_nom", label_visibility="collapsed")
             for lab, _, k in CHAMPS_MEMBRE:
-                champ(lab, f"f_m_{k}")
-            st.button("Ajouter membre", key="b_add", on_click=ajouter, width="stretch")
+                champ(tr(lab), f"f_m_{k}")
+            st.button(tr("perso.btn_ajouter"), key="b_add", on_click=ajouter, width="stretch")
 
     with haut_d:
         ce = ss.ce
-        entetes = ["Nom"] + [ch[0] for ch in CHAMPS_MEMBRE]
+        entetes = [tr("perso.nom")] + [tr(ch[0]) for ch in CHAMPS_MEMBRE]
         with st.container(border=True, key="ce_zone"):
             larg = [0.3, 1.7] + [1] * 8
             for c, nom in zip(st.columns(larg), [""] + entetes):
@@ -1155,40 +1168,39 @@ def onglet_perso():
                            unsafe_allow_html=True)
             for i in range(len(ce)):
                 cols = st.columns(larg)
-                cols[0].checkbox(f"Sélectionner le membre {i + 1}",
+                cols[0].checkbox(tr("perso.selectionner", n=i + 1),
                                  key=f"sel_ce_{ss.ce_ver}_{i}", label_visibility="collapsed")
                 for j, nom_col in enumerate(d.COLONNES_CE):
                     cle = f"{'n' if j == 0 else 'f'}_ce_{i}_{j}"
                     val = ce[nom_col].iloc[i]
                     ss[cle] = str(val) if j == 0 else f"{val:g}"
-                    cols[j + 1].text_input(entetes[j], key=cle, label_visibility="collapsed",
+                    cols[j + 1].text_input(cle, key=cle, label_visibility="collapsed",
                                            on_change=maj_cellule, args=(i, j))
             if len(ce) == 0:
                 st.markdown('<div style="height: 20px;"></div>', unsafe_allow_html=True)
-                st.caption("Aucun membre : ajoutez-en avec le formulaire de gauche ou "
-                           "importez un fichier CE.")
+                st.caption(tr("perso.aucun_membre"))
         b = st.columns(4)
-        b[0].button("Effacer le membre", key="b_del", on_click=demander_suppr_membre,
+        b[0].button(tr("perso.btn_effacer_membre"), key="b_del", on_click=demander_suppr_membre,
                     width="stretch")
-        b[1].button("Effacer la CE", key="b_clr", on_click=notifier,
-                    args=("confirm", ("Voulez-vous supprimer cette CE ?", "suppr_ce")),
+        b[1].button(tr("perso.btn_effacer_ce"), key="b_clr", on_click=notifier,
+                    args=("confirm", (tr("perso.confirm_suppr_ce"), "suppr_ce")),
                     width="stretch")
-        b[2].button("Importer Fichier CE", key="b_imp", on_click=notifier,
+        b[2].button(tr("perso.btn_importer"), key="b_imp", on_click=notifier,
                     args=("import", None), width="stretch")
-        b[3].button("Exporter Fichier CE", key="b_exp", on_click=notifier,
+        b[3].button(tr("perso.btn_exporter"), key="b_exp", on_click=notifier,
                     args=("export", "ce"), width="stretch")
-        st.caption("Astuce : cliquez sur une cellule pour la modifier (validez avec Entrée). "
-                   "Pour effacer un ou plusieurs membres, cochez la case au début de leur "
-                   "ligne puis cliquez sur « Effacer le membre ».")
+        st.caption(tr("perso.astuce"))
 
     an, (n, conso, prod, vol, rest), erreur = analyse_courante()
-    infos = [("Nombre de membres : ", str(n)), ("Consommation totale : ", f"{fmt(conso, 0)} kWh"),
-             ("Production totale : ", f"{fmt(prod, 0)} kWh"),
-             ("Volume total échangé CE : ", f"{fmt(vol, 0)} kWh"),
-             ("Volume injecté : ", f"{fmt(rest, 0)} kWh")]
-    corps = "".join(f'<span>{html.escape(t)}</span><span class="clair">{html.escape(v)}</span>'
-                    for t, v in infos)
-    st.markdown('<div class="gb-html"><div class="gb-title">Informations sur la CE</div>'
+    infos = [(tr("perso.info_nb"), str(n)),
+             (tr("perso.info_conso"), f"{fmt(conso, 0)} kWh"),
+             (tr("perso.info_prod"), f"{fmt(prod, 0)} kWh"),
+             (tr("perso.info_vol"), f"{fmt(vol, 0)} kWh"),
+             (tr("perso.info_inj"), f"{fmt(rest, 0)} kWh")]
+    corps = "".join(f'<span>{html.escape(lib)}</span><span class="clair">{html.escape(v)}</span>'
+                    for lib, v in infos)
+    st.markdown('<div class="gb-html"><div class="gb-title">'
+                f'{html.escape(tr("perso.info_titre"))}</div>'
                 f'<div class="info-ligne">{corps}</div></div>', unsafe_allow_html=True)
     if erreur:
         st.error(erreur)
@@ -1205,7 +1217,7 @@ def onglet_perso():
             st.pyplot(fig)
     with bas_d:
         if an is None:
-            st.markdown(table_html(COLS_GAIN, [], hauteur=420, hauteur_min=130),
+            st.markdown(table_html(cols_gain(), [], hauteur=420, hauteur_min=130),
                         unsafe_allow_html=True)
         else:
             lignes = []
@@ -1217,7 +1229,7 @@ def onglet_perso():
                     f"{r['Surplus vendu CE (kWh)']:.0f} kWh ({r['Surplus vendu CE (%)']:.2f}%) "
                     f"{r['Surplus vendu CE (€)']:.0f} €",
                     f"{r['Gain grâce à la CE (€)']:.0f} €"))
-            st.markdown(table_html(COLS_GAIN, lignes, couleurs=couleurs, hauteur=420,
+            st.markdown(table_html(cols_gain(), lignes, couleurs=couleurs, hauteur=420,
                                    hauteur_min=130), unsafe_allow_html=True)
 
 
@@ -1236,17 +1248,16 @@ def maj_tarif(i):
 
 
 def onglet_tarifs():
-    st.markdown("Tarifs du fournisseur choisi (cliquez sur une valeur pour la modifier, "
-                "valable pour cette session).")
+    st.markdown(tr("tarifs.caption_inline"))
     v = tarif_vecteur()
     postes = list(d.LIGNES_TARIF)[:len(v)]
     entete = ("background:var(--head);border:1px solid var(--grid);font-weight:bold;"
-              "padding:3px 8px;text-align:center;")            
+              "padding:3px 8px;text-align:center;")
     with st.container(border=True, key="tarifs_zone"):
         a, b = st.columns([4, 1.2])
-        a.markdown(f'<div class="entete-tab" style="{entete}">Poste</div>',
+        a.markdown(f'<div class="entete-tab" style="{entete}">{html.escape(tr("tarifs.poste"))}</div>',
                    unsafe_allow_html=True)
-        b.markdown(f'<div class="entete-tab" style="{entete}">Valeur</div>',
+        b.markdown(f'<div class="entete-tab" style="{entete}">{html.escape(tr("tarifs.valeur"))}</div>',
                    unsafe_allow_html=True)
         a.markdown('<div style="height: 20px;"></div>', unsafe_allow_html=True)
         b.markdown('<div style="height: 20px;"></div>', unsafe_allow_html=True)
@@ -1263,11 +1274,16 @@ def onglet_tarifs():
 # --------------------------------------------------------------------------- #
 def main():
     init_etat()
+    # Les textes traduits font partie de l'identité de certains widgets (radios, listes,
+    # case à cocher) : au changement de langue, on réinjecte leurs valeurs sauvegardées.
+    if ss.get("_langue_prec") not in (None, ss.langue):
+        for k, v in ss.get("_sauv", {}).items():
+            ss[k] = v
     collecter_job()
     st.markdown(css_theme(ss.theme) + css_icones(), unsafe_allow_html=True)
     barre_menu()
     zone_haut()
-    t1, t2, t3 = st.tabs(["Simulation CE", "Personnaliser la CE", "Tarifs"])
+    t1, t2, t3 = st.tabs([tr("onglet.simulation"), tr("onglet.perso"), tr("onglet.tarifs")])
     # Ordre d'exécution : tarifs modifiés puis CE personnalisée lus avant la simulation.
     with t3:
         onglet_tarifs()
@@ -1276,6 +1292,8 @@ def main():
     with t1:
         onglet_simulation()
     afficher_dialogue()
+    ss["_sauv"] = {k: ss[k] for k in WIDGETS_LANGUE if k in ss}
+    ss["_langue_prec"] = ss.langue
 
 
 main()
